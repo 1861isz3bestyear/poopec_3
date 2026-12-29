@@ -1,0 +1,30 @@
+[Unit]
+Description=poopec_3 Bybit trading bot
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+DynamicUser=yes
+User=poopec_3
+StateDirectory=poopec_3
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/poopec_3
+Environment=POOPEC_DEFAULT_OPTION_LEVELS_PAIR=BTCUSDT
+EnvironmentFile=/etc/poopec_3/live.env
+ExecStart=/opt/poopec_3/current/.venv/bin/poopec_3 trade --loop
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target
