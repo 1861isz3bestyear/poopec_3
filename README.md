@@ -16,3 +16,9 @@ From this directory use `uv run --locked poopec_3 observe` for one read-only eva
 For Linux systemd deployment run `sh install.sh`. Set Bybit credentials, environment and positive stop and target percentages in `/etc/poopec_3/live.env` before starting the service. The default environment is demo. Use `sudo systemctl enable --now poopec_3.service` when ready to trade.
 
 Sizing, exits, trailing stops, entry cooldown, order ownership, crash recovery and service hardening come from poopec_2. With one symbol, sizing targets 90% of the USDT wallet balance. Entry uses Binance perpetual order flow and executes on Bybit. State and configuration are specific to poopec_3.
+
+## Pull request deployment
+
+Open a pull request against `main`. The required `test` check runs the suite and installs the systemd unit on a disposable Ubuntu runner. After merge, Actions tests the merged revision and deploys its Git archive over SSH using the same installer.
+
+Configure repository secrets `VPS_SSH_KEY` and `VPS_KNOWN_HOSTS` (the verified SSH host key). Prepare the VPS with uv, passwordless sudo for deployment, and the bot's populated `/etc/poopec_3/live.env`. Set the Actions variable `VPS_TARGET` to `user@hostname` to enable deployment on subsequent merges. Each deployment restarts the service and checks its status.
