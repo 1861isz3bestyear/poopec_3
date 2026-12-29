@@ -6,7 +6,7 @@ BTCUSDT Bybit perpetual bot adapted from the Chris Creamer interview in `yt_subs
 
 - Rising highs and lows across two successive 24-hour ranges of closed hourly Binance BTCUSDT perpetual candles define the long environment. Falling highs and lows define the short environment.
 - The pre-open profile uses the midnight–09:30 New York range. Minute volume is assigned to its typical price across approximately 100 price bins. The value area expands from the largest bin to 70% of volume. This approximates the chart's volume-at-price profile.
-- The directional overnight extreme and preceding opposite extreme anchor a 70.5–88.6% retracement pocket. The entire pocket must be outside value. A break past 88.6% invalidates the setup. BTC Deribit options provide naive net GEX as volatility context, sampled when the session setup is first evaluated. Its sign does not choose the trade direction.
+- The directional overnight extreme and preceding opposite extreme anchor a 70.5–88.6% retracement pocket. The entire pocket must be outside value. A break past 88.6% invalidates the setup. BTC Deribit options provide naive net GEX as volatility context, sampled when the session setup is first evaluated. When gamma is unavailable, the report shows `net_gex: null` and entry evaluation continues.
 - Both five-minute footprints are reconstructed from paginated Binance futures aggregate trades. In a long, the first low must enter the pocket. Each bar must finish bullish, with its highest-volume price bin in the lower wick and bottom third, and net aggressive selling there. The second low must be higher. Shorts mirror these rules. Entry is evaluated after the second close. These numeric definitions approximate the trader's discretionary chart reading.
 
 ## Run

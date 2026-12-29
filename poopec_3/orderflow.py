@@ -5,6 +5,8 @@ from datetime import UTC, datetime, timedelta
 from math import floor, isfinite
 from zoneinfo import ZoneInfo
 
+from requests import RequestException
+
 from .option_levels import levels
 
 NY = ZoneInfo("America/New_York")
@@ -84,10 +86,18 @@ def context(session, opening):
         return None
     if (min(lows[peak:]) < far if sign == 1 else max(highs[peak:]) > far):
         return None
-    _, exposure = levels(session)
-    if not exposure["gross_gex"] or not isfinite(exposure["net_gex"]):
-        raise ValueError("Missing BTC gamma exposure")
-    return sign, near, far, exposure["net_gex"]
+    return sign, near, far
+
+
+def optional_gamma(session):
+    try:
+        _, exposure = levels(session)
+        gross, net = exposure["gross_gex"], exposure["net_gex"]
+        if isfinite(gross) and gross > 0 and isfinite(net):
+            return net
+    except (RequestException, OSError, ValueError, TypeError, LookupError, ArithmeticError):
+        pass
+    return None
 
 
 def tape(session, start, end):
@@ -136,13 +146,15 @@ def snapshot(session, history=None, now=None):
         return Observation(sample, "outside entry window")
     if history is None or history.get("opening") != opening:
         setup = context(session, opening)
+        gamma = optional_gamma(session) if setup is not None else None
         if history is not None:
-            history.update(opening=opening, setup=setup)
+            history.update(opening=opening, setup=setup, gamma=gamma)
     else:
         setup = history["setup"]
+        gamma = history["gamma"]
     if setup is None:
         return Observation(sample, "no aligned structure and value zone")
-    sign, near, far, gamma = setup
+    sign, near, far = setup
     bars = candles(session, "5m", STEP, end, (end-opening)//STEP)
     extremes = [float(b[3]) if sign == 1 else -float(b[2]) for b in bars]
     if min(extremes) < sign*far or extremes[-2] > sign*near:
