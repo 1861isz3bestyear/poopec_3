@@ -1,5 +1,9 @@
 name: Test poopec_3
-on: [push, pull_request, workflow_dispatch]
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
 permissions:
   contents: read
 
@@ -29,3 +33,43 @@ jobs:
           sudo systemctl daemon-reload
           sudo systemctl start poopec_3.service
           sudo test -f /var/lib/poopec_3/poopec_3.sqlite3
+
+  deploy:
+    if: github.event_name == 'push' && vars.VPS_TARGET != ''
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: poopec-3-vps
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install tested revision and verify service
+        env:
+          VPS_TARGET: ${{ vars.VPS_TARGET }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          host="$VPS_TARGET"
+          [[ "$host" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          : "${VPS_SSH_KEY:?Configure the VPS_SSH_KEY repository secret}"
+          : "${VPS_KNOWN_HOSTS:?Configure the VPS_KNOWN_HOSTS repository secret}"
+          install -d -m 700 ~/.ssh
+          umask 077
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh_opts=(-i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15)
+          stage=$(ssh "${ssh_opts[@]}" "$host" 'mktemp -d')
+          [[ "$stage" =~ ^/tmp/tmp\.[a-zA-Z0-9]+$ ]]
+          trap 'ssh "${ssh_opts[@]}" "$host" "rm -rf -- $stage"' EXIT
+          git archive HEAD | ssh "${ssh_opts[@]}" "$host" "tar xf - -C '$stage'"
+          ssh "${ssh_opts[@]}" "$host" "cd '$stage' && sh install.sh"
+          ssh "${ssh_opts[@]}" "$host" 'bash -se' <<'REMOTE'
+          set -eu
+          sudo systemctl restart poopec_3.service
+          sleep 5
+          systemctl is-active --quiet poopec_3.service
+          REMOTE
